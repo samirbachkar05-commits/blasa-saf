@@ -20,6 +20,7 @@ CHANNEL = DATA["meta"]["channel"]
 DISCLAIMER = DATA["meta"]["disclaimer"]
 
 DOCS = DATA["documents"]
+PROCS = DATA.get("procedures", [])
 
 PRICE_CHIP = {
     "casier": "من فابور",
@@ -126,6 +127,18 @@ def build_index():
       <div class="chips">
         <span class="chip price">{PRICE_CHIP.get(d['id'], '')}</span>
         {chip_chan}
+      </div>
+    </a>""")
+
+    for p in PROCS:
+        key = html.escape(" ".join([p["name"], p["tagline"], "مسطرة", "محامي", "طلاق"]), quote=True)
+        cards.append(f"""
+    <a class="card" href="{p['id']}.html" data-online="0" data-key="{key}">
+      <h2>{p['name']}</h2>
+      <p class="tag">{p['tagline']}</p>
+      <div class="chips">
+        <span class="chip price">مسطرة قضائية</span>
+        <span class="chip grey">خاصك محامي</span>
       </div>
     </a>""")
 
@@ -566,6 +579,31 @@ footer.site{
 .footnote{color:var(--dim); font-size:13px; line-height:1.7; margin:6px 0; overflow-wrap:anywhere}
 .footnote.dim{color:#7d8899}
 
+/* procedure page */
+.notice{
+  background:rgba(245,185,66,.08); border:1px solid var(--line);
+  border-inline-start:4px solid var(--gold); border-radius:12px;
+  padding:14px 16px; margin:0 0 20px; font-size:15px; line-height:1.8;
+}
+.steps{list-style:none; margin:0; padding:0; counter-reset:s}
+.steps li{
+  position:relative; padding-inline-start:36px; margin:0 0 14px;
+  counter-increment:s; font-size:15px; line-height:1.8;
+}
+.steps li::before{
+  content:counter(s); position:absolute; inset-inline-start:0; top:2px;
+  width:24px; height:24px; border-radius:50%; line-height:1;
+  background:rgba(245,185,66,.14); border:1px solid var(--line); color:var(--gold);
+  font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center;
+}
+.steps li b{color:#fff; font-weight:700}
+.steps li .ref{display:block; font-size:13px; color:var(--dim); margin-top:3px}
+.model{
+  background:var(--navy2); border:1px solid rgba(169,180,196,.16); border-radius:14px;
+  padding:16px; margin:0; white-space:pre-wrap; overflow-wrap:break-word;
+  font-family:inherit; font-size:15px; line-height:1.95; color:var(--ink);
+}
+
 @media (min-width:560px){
   .wrap{padding:26px 24px 48px}
   .brand h1{font-size:30px}
@@ -595,9 +633,129 @@ Publié avec GitHub Pages depuis la branche `main`.
 """
 
 
+# ---------------------------------------------------------------- procedure page
+def build_procedure(p):
+    def ul(items, cls="notes"):
+        out = []
+        for it in items:
+            if isinstance(it, dict):
+                body = f"<b>{it['t']}</b>" + (f" {it['d']}" if it.get("d") else "")
+                if it.get("ref"):
+                    body += f'<span class="ref">{it["ref"]}</span>'
+                out.append(f"<li>{body}</li>")
+            else:
+                out.append(f"<li>{it}</li>")
+        return f'<ul class="{cls}">' + "".join(out) + "</ul>"
+
+    what = "".join(f'<p class="what">{w}</p>' for w in p["what"])
+
+    docs = p["documents"]
+    doc_block = f"""
+  <section>
+    <h2>الوثائق اللي كتحضر قبل ما تودع</h2>
+    <p class="note">{docs['intro']}</p>
+    {ul(docs['items'])}
+    <p class="pnote">{docs['note']}</p>
+  </section>"""
+
+    where = p["where"]
+    where_items = "".join(f"<li>{o}</li>" for o in where["order"])
+    where_block = f"""
+  <section>
+    <h2>فين كتودع الطلب</h2>
+    <p class="note">{where['text']}</p>
+    <ol class="steps wherelist">{where_items}</ol>
+  </section>"""
+
+    m = p["model"]
+    model_body = "\n".join(m["body"])
+    model_block = f"""
+  <section>
+    <h2>{m['title']}</h2>
+    <p class="note">{m['intro']}</p>
+    <pre class="model">{model_body}</pre>
+    <p class="pnote">{m['note']}</p>
+  </section>"""
+
+    steps_block = f"""
+  <section>
+    <h2>شنو كيوقع من بعد، بالترتيب</h2>
+    {ul(p['steps'], 'steps')}
+  </section>"""
+
+    routes = p["routes"]
+    routes_block = f"""
+  <section>
+    <h2>{routes['title']}</h2>
+    <p class="note">{routes['intro']}</p>
+    {ul(routes['items'])}
+  </section>"""
+
+    dur = p["duration"]
+    dur_block = f"""
+  <section>
+    <h2>{dur['title']}</h2>
+    <p class="note">{dur['text']}</p>
+    {ul(dur['items'])}
+  </section>"""
+
+    miss = p["missing"]
+    miss_block = f"""
+  <section>
+    <h2>{miss['title']}</h2>
+    <p class="what">{miss['text']}</p>
+  </section>"""
+
+    srcs = "".join(
+        f'<li><a href="{s["url"]}" target="_blank" rel="noopener">{s["name"]}</a>'
+        f'<span class="dom" dir="ltr">{s["url"].split("//")[1].split("/")[0]}</span></li>'
+        for s in p["sources"])
+
+    body = f"""
+<header class="top">
+  <div class="brand">
+    <a class="back" href="index.html">→ رجع للفهرس</a>
+    <h1>{p['name']}</h1>
+  </div>
+  <span class="verified">آخر تحقق: {VERIFIED}</span>
+</header>
+
+<main>
+  <p class="notice">{p['notice']}</p>
+
+  {what}
+  {doc_block}
+  {where_block}
+  {model_block}
+  {steps_block}
+  {routes_block}
+  {dur_block}
+  {miss_block}
+
+  <section>
+    <h2>المصادر</h2>
+    <ul class="portals">{srcs}</ul>
+    <p class="pnote">{p['legal']}</p>
+  </section>
+</main>
+<footer class="site">
+  <p class="footnote">{DISCLAIMER}</p>
+  <nav class="footlinks">
+    <a href="index.html">الفهرس</a>
+    <a href="sources.html">المصادر</a>
+    <a href="privacy.html">سياسة الخصوصية</a>
+    <a href="{CHANNEL}" target="_blank" rel="noopener">قناة يوتيوب</a>
+  </nav>
+  <p class="footnote dim">آخر تحقق ديال هاد الصفحة: {ar_date(p['verifiedOn'])}</p>
+</footer>
+"""
+    return HEAD.format(title=f"{p['name']} · بلا صف", desc=p["tagline"], root="") + body + FOOT
+
+
 def pwa_assets():
     """Everything the service worker must hold so the site opens offline."""
-    pages = ["index.html"] + [d["id"] + ".html" for d in DOCS] + ["sources.html", "privacy.html"]
+    pages = (["index.html"] + [d["id"] + ".html" for d in DOCS]
+             + [p["id"] + ".html" for p in PROCS] + ["sources.html", "privacy.html"])
     forms = []
     fdir = os.path.join(ROOT, "assets", "forms")
     if os.path.isdir(fdir):
@@ -699,6 +857,8 @@ def main():
     open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(build_index())
     for d in DOCS:
         open(os.path.join(ROOT, d["id"] + ".html"), "w", encoding="utf-8").write(build_doc(d))
+    for p in PROCS:
+        open(os.path.join(ROOT, p["id"] + ".html"), "w", encoding="utf-8").write(build_procedure(p))
     open(os.path.join(ROOT, "sources.html"), "w", encoding="utf-8").write(build_sources())
     open(os.path.join(ROOT, "privacy.html"), "w", encoding="utf-8").write(build_privacy())
     open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8").write(README)
