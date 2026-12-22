@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلا صف · وثائق إدارية بلا طابور</title>
+<meta name="description" content="شنو هي الوثيقة الإدارية، بشحال، وفين كتتعمر أونلاين. مع نماذج جاهزة للتحميل.">
+<meta property="og:title" content="بلا صف · وثائق إدارية بلا طابور">
+<meta property="og:description" content="شنو هي الوثيقة الإدارية، بشحال، وفين كتتعمر أونلاين. مع نماذج جاهزة للتحميل.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#091220">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <h1>بلا صف</h1>
+    <p>شنو هي الوثيقة، بشحال، وفين كتتعمر. بلا ما تقف فالطابور.</p>
+  </div>
+  <span class="verified">آخر تحقق: 22 دجنبر 2026</span>
+</header>
+
+<div class="search">
+  <input type="search" id="q" placeholder="قلب على وثيقة" aria-label="قلب على وثيقة" autocomplete="off">
+  <button type="button" class="chip toggle" id="only-online" aria-pressed="false">أونلاين فقط</button>
+</div>
+
+<main>
+  <div id="cards">
+    <a class="card" href="casier.html" data-online="1" data-key="السجل العدلي (البطاقة رقم 3) من فابور حتى 25 درهم داخل المغرب، وكيقدر يوصلك بلا محكمة. ورقة رسمية كتقول واش عندك حكم بالحبس فجناية ولا جنحة. ماشي شهادة حسن السيرة: كتبان فيها غير العقوبات اللي ما تمحاوش. كتطلب فملفات التوظيف، فالكونكور، وفبعض ملفات الفيزا. أونلاين">
+      <h2>السجل العدلي (البطاقة رقم 3)</h2>
+      <p class="tag">من فابور حتى 25 درهم داخل المغرب، وكيقدر يوصلك بلا محكمة.</p>
+      <div class="chips">
+        <span class="chip price">من فابور</span>
+        <span class="chip gold">أونلاين</span>
+      </div>
+    </a>
+    <a class="card" href="acte-naissance.html" data-online="1" data-key="عقد الازدياد (رسم الولادة) المستخرج ولا النسخة الكاملة، من watiqa.ma، وكيوصل بالبريد المضمون. الورقة اللي فيها سميتك، تاريخ ومكان الازدياد، وسمية الأب والأم. كتطلب فالبطاقة، فالباسبور، فالزواج، فالمدرسة، وفالسكنى. أونلاين">
+      <h2>عقد الازدياد (رسم الولادة)</h2>
+      <p class="tag">المستخرج ولا النسخة الكاملة، من watiqa.ma، وكيوصل بالبريد المضمون.</p>
+      <div class="chips">
+        <span class="chip price">2 دراهم</span>
+        <span class="chip gold">أونلاين</span>
+      </div>
+    </a>
+    <a class="card" href="deces.html" data-online="0" data-key="شهادة الوفاة فابور، من المصلحة الصحية اللي سجلت الوفاة. شهادة طبية كتسجل الوفاة، كتعطيها وزارة الصحة والحماية الاجتماعية. كتطلب فملفات الإرث والتأمين، وفمساطر الحالة المدنية. فالجماعة">
+      <h2>شهادة الوفاة</h2>
+      <p class="tag">فابور، من المصلحة الصحية اللي سجلت الوفاة.</p>
+      <div class="chips">
+        <span class="chip price">فابور</span>
+        <span class="chip grey">غير فالجماعة</span>
+      </div>
+    </a>
+    <a class="card" href="livret-famille.html" data-online="0" data-key="الدفتر العائلي (نظير) 50 درهم، من الجماعة. الدفتر اللي كيجمع عقد الازدياد ديالك وديال ولادك. ملي كيضيع ولا كيتخسر، كتطلب نظير. فالجماعة">
+      <h2>الدفتر العائلي (نظير)</h2>
+      <p class="tag">50 درهم، من الجماعة.</p>
+      <div class="chips">
+        <span class="chip price">50 درهم</span>
+        <span class="chip grey">غير فالجماعة</span>
+      </div>
+    </a>
+  </div>
+  <p id="none" hidden class="empty">ما لقيناش وثيقة بهاد الاسم. جرب كلمة أخرى.</p>
+
+  <section class="soon">
+    <h2>قريبا</h2>
+    <p class="note">هاد الوثائق مازال ما تحققاتش، غادي تزاد من بعد.</p>
+    <ul class="soonlist">
+      <li>شهادة السكنى</li>
+      <li>الشهادة الإدارية</li>
+      <li>شهادة الحياة</li>
+      <li>عقد الزواج</li>
+      <li>البطاقة الوطنية للتعريف الإلكترونية</li>
+      <li>جواز السفر</li>
+      <li>رخصة السياقة</li>
+      <li>شهادة الجنسية</li>
+    </ul>
+  </section>
+
+  <section id="forms" class="forms">
+    <h2>نماذج جاهزة للتحميل</h2>
+    <p class="note">نماذج بسيطة، كل واحدة فـ Word و PDF. عمّر ما بين الأقواس، وبدّل حسب الحالة ديالك.</p>
+    
+    <div class="form-row">
+      <div class="form-head">
+        <h3>طلب</h3>
+        <p>طلب عام موجه لإدارة: كتكتب شنو بغيت فجوج سطور، وكتعمر المعلومات ديالك.</p>
+      </div>
+      <div class="dl">
+        <a class="btn" href="assets/forms/talab.docx" download>تحميل Word</a>
+        <a class="btn ghost" href="assets/forms/talab.pdf" download>تحميل PDF</a>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-head">
+        <h3>تظلم إداري</h3>
+        <p>تظلم على قرار ولا وضع إداري: الوقائع، السبب، والطلب ديالك.</p>
+      </div>
+      <div class="dl">
+        <a class="btn" href="assets/forms/tazallum-idari.docx" download>تحميل Word</a>
+        <a class="btn ghost" href="assets/forms/tazallum-idari.pdf" download>تحميل PDF</a>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-head">
+        <h3>طلب الحصول على وثيقة</h3>
+        <p>طلب وثيقة من الإدارة، مع المعلومات المتعلقة بيها وطريقة التسليم.</p>
+      </div>
+      <div class="dl">
+        <a class="btn" href="assets/forms/talab-watiqa.docx" download>تحميل Word</a>
+        <a class="btn ghost" href="assets/forms/talab-watiqa.pdf" download>تحميل PDF</a>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-head">
+        <h3>تصريح شرفي</h3>
+        <p>تصريح بالشرف على معلومة، مع تحديد الشخص والغرض من التصريح.</p>
+      </div>
+      <div class="dl">
+        <a class="btn" href="assets/forms/tasrih-sharafi.docx" download>تحميل Word</a>
+        <a class="btn ghost" href="assets/forms/tasrih-sharafi.pdf" download>تحميل PDF</a>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-head">
+        <h3>طلب استرجاع مبلغ</h3>
+        <p>طلب استرجاع مبلغ مؤدى، مع مرجع وصل الأداء وطريقة الاسترجاع.</p>
+      </div>
+      <div class="dl">
+        <a class="btn" href="assets/forms/istirjaa-mablagh.docx" download>تحميل Word</a>
+        <a class="btn ghost" href="assets/forms/istirjaa-mablagh.pdf" download>تحميل PDF</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <nav class="footlinks">
+    <a href="sources.html">المصادر</a>
+    <a href="privacy.html">سياسة الخصوصية</a>
+    <a href="https://www.youtube.com/@BlaSafMaroc" target="_blank" rel="noopener">قناة يوتيوب</a>
+  </nav>
+  <p class="footnote">بلا صف · ماشي تابع لأي إدارة · الأثمنة والمدد كتبدل، تأكد من البوابة الرسمية قبل ما تخلص.</p>
+  <p class="footnote dim">آخر تحقق: 22 دجنبر 2026</p>
+</footer>
+
+<script>
+(function () {
+  var q = document.getElementById('q');
+  var only = document.getElementById('only-online');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var none = document.getElementById('none');
+  function apply() {
+    var v = (q.value || '').trim().toLowerCase();
+    var on = only.getAttribute('aria-pressed') === 'true';
+    var shown = 0;
+    cards.forEach(function (c) {
+      var t = (c.getAttribute('data-key') || '').toLowerCase();
+      var isOn = c.getAttribute('data-online') === '1';
+      var ok = (!v || t.indexOf(v) !== -1) && (!on || isOn);
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    none.hidden = shown > 0;
+  }
+  q.addEventListener('input', apply);
+  only.addEventListener('click', function () {
+    var on = only.getAttribute('aria-pressed') === 'true';
+    only.setAttribute('aria-pressed', on ? 'false' : 'true');
+    apply();
+  });
+})();
+</script>
+</div>
+</body>
+</html>
