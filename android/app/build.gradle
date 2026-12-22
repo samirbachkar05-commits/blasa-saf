@@ -2,6 +2,21 @@ plugins {
     id 'com.android.application'
 }
 
+// Version numbers live in android/version.properties so a new build can be bumped
+// without editing this file. They can also be overridden per run with
+// -PappVersionCode / -PappVersionName.
+def versionProps = new Properties()
+def versionFile = file("$projectDir/version.properties")
+if (versionFile.exists()) {
+    versionFile.withInputStream { versionProps.load(it) }
+}
+def appVersionCode = (project.findProperty('appVersionCode') ?: versionProps.getProperty('VERSION_CODE') ?: '1').toString().toInteger()
+def appVersionName = (project.findProperty('appVersionName') ?: versionProps.getProperty('VERSION_NAME') ?: '1.0.0').toString()
+
+// Release signing comes from the environment, which GitHub Actions fills from
+// repository secrets. No keystore or password is ever stored in the repository.
+def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+
 android {
     namespace 'ma.blasaf.app'
     compileSdk 34
@@ -10,8 +25,19 @@ android {
         applicationId 'ma.blasaf.app'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        release {
+            if (releaseKeystorePath) {
+                storeFile file(releaseKeystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -20,6 +46,9 @@ android {
         }
         release {
             minifyEnabled false
+            if (releaseKeystorePath) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

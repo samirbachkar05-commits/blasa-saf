@@ -33,6 +33,35 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Check the release signing secrets are present
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "$KEYSTORE_BASE64" ]   || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ]         || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$KEY_PASSWORD" ]      || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing signing secret(s):$missing"
+            exit 1
+          fi
+          echo "All four signing secrets are present."
+
+      - name: Write the release keystore to the runner's temp directory
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore"
+          echo "Keystore written (contents never printed)."
+
       - name: Bundle the web app into the APK assets
         run: |
           set -euo pipefail
@@ -45,16 +74,38 @@ jobs:
           echo "bundled files:"
           find "$DEST" -type f | sort | wc -l
 
-      - name: Build debug APK
-        run: gradle -p android assembleDebug --no-daemon --stacktrace
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle -p android assembleRelease --no-daemon --stacktrace
+          ls -lh android/app/build/outputs/apk/release/
 
-      - name: Show APK
-        run: ls -lh android/app/build/outputs/apk/debug/
+      - name: Verify the APK is signed with the release key
+        run: |
+          set -euo pipefail
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "APK: $APK"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          if command -v aapt2 >/dev/null 2>&1 || [ -x "$BUILD_TOOLS/aapt2" ]; then
+            "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 1
+          else
+            "$BUILD_TOOLS/aapt" dump badging "$APK" | head -n 1
+          fi
+
+      - name: Remove the keystore from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: blasa-saf-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: blasa-saf-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 90
