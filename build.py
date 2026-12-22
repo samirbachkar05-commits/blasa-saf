@@ -28,6 +28,7 @@ PRICE_CHIP = {
     "deces": "فابور",
     "livret-famille": "50 درهم",
     "passeport": "500 درهم",
+    "cnie": "75 درهم",
 }
 
 FORMS = [
