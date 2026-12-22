@@ -26,6 +26,7 @@ PRICE_CHIP = {
     "acte-naissance": "2 دراهم",
     "deces": "فابور",
     "livret-famille": "50 درهم",
+    "passeport": "500 درهم",
 }
 
 FORMS = [
@@ -115,7 +116,7 @@ def build_index():
     for d in DOCS:
         online = d["online"]["available"]
         chip_chan = ('<span class="chip gold">أونلاين</span>' if online
-                     else '<span class="chip grey">غير فالجماعة</span>')
+                     else '<span class="chip grey">' + d.get("offlineLabel", "غير فالجماعة") + '</span>')
         key = " ".join([d["name"], d["tagline"], d["what"], "أونلاين" if online else "فالجماعة"])
         key = html.escape(key, quote=True)
         cards.append(f"""

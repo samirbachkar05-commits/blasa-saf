@@ -1,5 +1,5 @@
 // بلا صف · service worker. Only same-origin requests; nothing external.
-const CACHE = "bla-saf-1aab7b865e";
+const CACHE = "bla-saf-c1d08b2d25";
 const ASSETS = [
   "./",
   "index.html",
@@ -7,6 +7,7 @@ const ASSETS = [
   "acte-naissance.html",
   "deces.html",
   "livret-famille.html",
+  "passeport.html",
   "sources.html",
   "privacy.html",
   "manifest.webmanifest",
