@@ -116,9 +116,15 @@ def build_index():
     cards = []
     for d in DOCS:
         online = d["online"]["available"]
-        chip_chan = ('<span class="chip gold">أونلاين</span>' if online
-                     else '<span class="chip grey">' + d.get("offlineLabel", "غير فالجماعة") + '</span>')
-        key = " ".join([d["name"], d["tagline"], d["what"], "أونلاين" if online else "فالجماعة"])
+        partial = bool(d["online"].get("partial"))
+        if online:
+            chip_chan = '<span class="chip gold">أونلاين</span>'
+        elif partial:
+            chip_chan = '<span class="chip gold">تحضير أونلاين</span>'
+        else:
+            chip_chan = '<span class="chip grey">' + d.get("offlineLabel", "غير فالجماعة") + '</span>'
+        key = " ".join([d["name"], d["tagline"], d["what"],
+                        "أونلاين" if (online or partial) else "فالجماعة"])
         key = html.escape(key, quote=True)
         cards.append(f"""
     <a class="card" href="{d['id']}.html" data-online="{'1' if online else '0'}" data-key="{key}">
@@ -240,6 +246,12 @@ def build_doc(d):
     <p class="portal" dir="ltr">{on['portal']}</p>
     <a class="btn wide" href="{on['url']}" target="_blank" rel="noopener">حل البوابة الرسمية</a>
     <ul class="notes">{''.join(f'<li>{n}</li>' for n in on['notes'])}</ul>"""
+    elif on.get("partial"):
+        online_block = f"""
+    <p class="answer yes">شوية أونلاين: التحضير أونلاين، والإيداع حضوري</p>
+    <p class="portal" dir="ltr">{on['portal']}</p>
+    <a class="btn wide" href="{on['url']}" target="_blank" rel="noopener">{on.get('linkLabel', 'حل البوابة الرسمية')}</a>
+    <ul class="notes">{''.join(f'<li>{n}</li>' for n in on['notes'])}</ul>"""
     else:
         online_block = f"""
     <p class="answer no">لا، ما كتتعمرش أونلاين</p>
@@ -268,7 +280,7 @@ def build_doc(d):
     <a class="btn ghost" href="{CHANNEL}" target="_blank" rel="noopener">تبع القناة</a>
   </section>"""
 
-    caveat = "" if "ما كتنشرش" in d["duration"] else '<p class="pnote">المدة كتبدل حسب الإدارة والمدينة، تأكد قبل ما تعمر.</p>'
+    caveat = "" if ("ما كتنشرش" in d["duration"] or "بوابة" in d["duration"]) else '<p class="pnote">المدة كتبدل حسب الإدارة والمدينة، تأكد قبل ما تعمر.</p>'
 
     srcs = " · ".join(f'<a href="{s}" target="_blank" rel="noopener" dir="ltr">{s.replace("https://", "")}</a>'
                       for s in d["sources"])
