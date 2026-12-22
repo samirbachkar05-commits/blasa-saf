@@ -6,12 +6,16 @@ plugins {
 // without editing this file. They can also be overridden per run with
 // -PappVersionCode / -PappVersionName.
 def versionProps = new Properties()
-def versionFile = file("$projectDir/version.properties")
-if (versionFile.exists()) {
-    versionFile.withInputStream { versionProps.load(it) }
+def versionFile = rootProject.file('version.properties')
+if (!versionFile.exists()) {
+    throw new GradleException("android/version.properties is missing: versionCode and versionName must come from the repository")
 }
-def appVersionCode = (project.findProperty('appVersionCode') ?: versionProps.getProperty('VERSION_CODE') ?: '1').toString().toInteger()
-def appVersionName = (project.findProperty('appVersionName') ?: versionProps.getProperty('VERSION_NAME') ?: '1.0.0').toString()
+versionFile.withInputStream { versionProps.load(it) }
+if (!versionProps.getProperty('VERSION_CODE') || !versionProps.getProperty('VERSION_NAME')) {
+    throw new GradleException("android/version.properties needs both VERSION_CODE and VERSION_NAME")
+}
+def appVersionCode = (project.findProperty('appVersionCode') ?: versionProps.getProperty('VERSION_CODE')).toString().toInteger()
+def appVersionName = (project.findProperty('appVersionName') ?: versionProps.getProperty('VERSION_NAME')).toString()
 
 // Release signing comes from the environment, which GitHub Actions fills from
 // repository secrets. No keystore or password is ever stored in the repository.

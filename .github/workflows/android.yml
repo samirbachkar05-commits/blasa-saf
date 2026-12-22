@@ -85,18 +85,27 @@ jobs:
           gradle -p android assembleRelease --no-daemon --stacktrace
           ls -lh android/app/build/outputs/apk/release/
 
-      - name: Verify the APK is signed with the release key
+      - name: Verify the APK is signed with the release key and carries the repo version
         run: |
           set -euo pipefail
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
           echo "APK: $APK"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          if command -v aapt2 >/dev/null 2>&1 || [ -x "$BUILD_TOOLS/aapt2" ]; then
-            "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 1
-          else
-            "$BUILD_TOOLS/aapt" dump badging "$APK" | head -n 1
+          if "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | grep -q "CN=Android Debug"; then
+            echo "::error::APK is signed with a debug key"
+            exit 1
           fi
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 1)
+          echo "$BADGING"
+          EXPECTED_CODE=$(grep -E '^VERSION_CODE=' android/version.properties | cut -d= -f2 | tr -d '[:space:]')
+          EXPECTED_NAME=$(grep -E '^VERSION_NAME=' android/version.properties | cut -d= -f2 | tr -d '[:space:]')
+          ACTUAL_CODE=$(printf '%s' "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          ACTUAL_NAME=$(printf '%s' "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          echo "versionCode: repo $EXPECTED_CODE, APK $ACTUAL_CODE"
+          echo "versionName: repo $EXPECTED_NAME, APK $ACTUAL_NAME"
+          [ "$ACTUAL_CODE" = "$EXPECTED_CODE" ] || { echo "::error::versionCode in the APK does not match android/version.properties"; exit 1; }
+          [ "$ACTUAL_NAME" = "$EXPECTED_NAME" ] || { echo "::error::versionName in the APK does not match android/version.properties"; exit 1; }
 
       - name: Remove the keystore from the runner
         if: always()
