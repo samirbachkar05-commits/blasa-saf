@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Builds the static بلا صف site from data.json (verified content)."""
-import json, os, shutil, html
+import json, os, shutil, html, hashlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
@@ -67,14 +67,28 @@ HEAD = """<!DOCTYPE html>
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#091220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="بلا صف">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="{root}manifest.webmanifest">
 <link rel="stylesheet" href="{root}assets/style.css">
 <link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="{root}assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="{root}assets/icons/apple-touch-icon-180.png">
 </head>
 <body>
 <div class="wrap">
 """
 
 FOOT = """</div>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
 """
@@ -580,6 +594,102 @@ Publié avec GitHub Pages depuis la branche `main`.
 """
 
 
+def pwa_assets():
+    """Everything the service worker must hold so the site opens offline."""
+    pages = ["index.html"] + [d["id"] + ".html" for d in DOCS] + ["sources.html", "privacy.html"]
+    forms = []
+    fdir = os.path.join(ROOT, "assets", "forms")
+    if os.path.isdir(fdir):
+        forms = sorted("assets/forms/" + f for f in os.listdir(fdir) if not f.startswith("."))
+    return (
+        ["./"]
+        + pages
+        + [
+            "manifest.webmanifest",
+            "assets/style.css",
+            "assets/favicon.svg",
+            "assets/data.json",
+            "assets/icons/icon-192.png",
+            "assets/icons/icon-512.png",
+            "assets/icons/maskable-512.png",
+            "assets/icons/apple-touch-icon-180.png",
+        ]
+        + forms
+    )
+
+
+def build_manifest():
+    manifest = {
+        "id": "./",
+        "name": "بلا صف",
+        "short_name": "بلا صف",
+        "description": "شنو هي الوثيقة الإدارية، بشحال، وفين كتتعمر أونلاين. مع نماذج جاهزة للتحميل.",
+        "lang": "ar",
+        "dir": "rtl",
+        "start_url": "./index.html",
+        "scope": "./",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#091220",
+        "theme_color": "#091220",
+        "categories": ["productivity", "education"],
+        "icons": [
+            {"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+    }
+    return json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+
+
+def build_sw(cache_name, assets):
+    listing = ",\n  ".join(json.dumps(a, ensure_ascii=False) for a in assets)
+    return f'''// بلا صف · service worker. Only same-origin requests; nothing external.
+const CACHE = {json.dumps(cache_name)};
+const ASSETS = [
+  {listing}
+];
+
+self.addEventListener('install', (event) => {{
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+}});
+
+self.addEventListener('activate', (event) => {{
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+}});
+
+self.addEventListener('fetch', (event) => {{
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith((async () => {{
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(req, {{ ignoreSearch: true }});
+    if (cached) return cached;
+    try {{
+      const res = await fetch(req);
+      if (res && res.status === 200 && res.type === 'basic') cache.put(req, res.clone());
+      return res;
+    }} catch (err) {{
+      if (req.mode === 'navigate') {{
+        const fallback = await cache.match('./index.html');
+        if (fallback) return fallback;
+      }}
+      return new Response('', {{ status: 504, statusText: 'offline' }});
+    }}
+  }})());
+}});
+'''
+
+
 def main():
     os.makedirs(os.path.join(ROOT, "assets", "forms"), exist_ok=True)
     open(os.path.join(ROOT, "assets", "style.css"), "w", encoding="utf-8").write(CSS)
@@ -592,6 +702,21 @@ def main():
     open(os.path.join(ROOT, "privacy.html"), "w", encoding="utf-8").write(build_privacy())
     open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8").write(README)
     open(os.path.join(ROOT, ".nojekyll"), "w", encoding="utf-8").write("")
+
+    # PWA: manifest, icons, service worker. The cache name follows the content,
+    # so every rebuild makes browsers pick up the new version.
+    assets = pwa_assets()
+    manifest = build_manifest()
+    open(os.path.join(ROOT, "manifest.webmanifest"), "w", encoding="utf-8").write(manifest)
+    h = hashlib.sha256()
+    for rel in assets:
+        p = os.path.join(ROOT, rel.lstrip("./"))
+        if os.path.isfile(p):
+            h.update(open(p, "rb").read())
+    h.update(manifest.encode("utf-8"))
+    cache_name = "bla-saf-" + h.hexdigest()[:10]
+    open(os.path.join(ROOT, "sw.js"), "w", encoding="utf-8").write(build_sw(cache_name, assets))
+    print("cache:", cache_name, "| precached:", len(assets))
     print("built:", sorted(os.listdir(ROOT)))
 
 
