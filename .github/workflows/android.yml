@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -118,3 +118,25 @@ jobs:
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish the APK as a GitHub Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION_NAME=$(grep -E '^VERSION_NAME=' android/version.properties | cut -d= -f2 | tr -d '[:space:]')
+          VERSION_CODE=$(grep -E '^VERSION_CODE=' android/version.properties | cut -d= -f2 | tr -d '[:space:]')
+          TAG="app-v${VERSION_NAME}"
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
+          OUT="$RUNNER_TEMP/blasa-saf-${VERSION_NAME}.apk"
+          cp "$APK" "$OUT"
+          NOTES="تطبيق بلا صف ${VERSION_NAME} (versionCode ${VERSION_CODE}). النسخة ديال الأندرويد فيها الموقع كامل كيخدم بلا إنترنت."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$OUT" --clobber
+            gh release edit "$TAG" --title "بلا صف ${VERSION_NAME}" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$OUT" --title "بلا صف ${VERSION_NAME}" --notes "$NOTES"
+          fi
+          echo "Release asset published for $TAG"
+          gh release view "$TAG" --json tagName,url,assets --jq '{tag: .tagName, url: .url, assets: [.assets[].name]}'
+
